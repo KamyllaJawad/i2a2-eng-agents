@@ -55,6 +55,20 @@ def test_le_variaveis_de_ambiente(ambiente_limpo):
     assert config.modelo_openai == "gpt-6-sol"
 
 
+def test_comentario_na_mesma_linha_nao_entra_no_valor(ambiente_limpo):
+    ambiente_limpo.setenv("LLM_PROVIDER", "ollama            # ollama | openai")
+    ambiente_limpo.setenv("OLLAMA_MODEL", "llama3.2:3b  # local")
+    ambiente_limpo.setenv("LLM_MAX_TOKENS", "300  # limite")
+    ambiente_limpo.setenv("LLM_TEMPERATURE", "0.7  # criatividade")
+
+    config = get_settings()
+
+    assert config.provedor == "ollama"
+    assert config.modelo_ollama == "llama3.2:3b"
+    assert config.max_tokens == 300
+    assert config.temperatura == 0.7
+
+
 def test_provedor_invalido(ambiente_limpo):
     ambiente_limpo.setenv("LLM_PROVIDER", "azure")
 

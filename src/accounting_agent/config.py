@@ -40,23 +40,23 @@ def get_settings() -> Settings:
     """Carrega o .env e devolve a configuração validada."""
     load_dotenv()
 
-    provedor = os.getenv("LLM_PROVIDER", _PROVEDOR_PADRAO).strip().lower()
+    provedor = _ler("LLM_PROVIDER", _PROVEDOR_PADRAO).lower()
     if provedor not in PROVEDORES:
         raise ConfigError(
             f"LLM_PROVIDER inválido: {provedor!r}. Use um destes valores: {', '.join(PROVEDORES)}."
         )
 
-    chave_openai = os.getenv("OPENAI_API_KEY", "").strip()
+    chave_openai = _ler("OPENAI_API_KEY")
     if provedor == "openai" and not chave_openai:
         raise ConfigError(
             "LLM_PROVIDER=openai, mas OPENAI_API_KEY está vazia. Preencha a chave no arquivo .env."
         )
 
-    max_tokens = _inteiro("LLM_MAX_TOKENS", os.getenv("LLM_MAX_TOKENS", _MAX_TOKENS_PADRAO))
-    temperatura = _decimal("LLM_TEMPERATURE", os.getenv("LLM_TEMPERATURE", _TEMPERATURA_PADRAO))
-    url = os.getenv("OLLAMA_BASE_URL", _URL_OLLAMA_PADRAO).strip()
-    modelo_ollama = os.getenv("OLLAMA_MODEL", _MODELO_OLLAMA_PADRAO).strip()
-    modelo_openai = os.getenv("OPENAI_MODEL", _MODELO_OPENAI_PADRAO).strip()
+    max_tokens = _inteiro("LLM_MAX_TOKENS", _ler("LLM_MAX_TOKENS", _MAX_TOKENS_PADRAO))
+    temperatura = _decimal("LLM_TEMPERATURE", _ler("LLM_TEMPERATURE", _TEMPERATURA_PADRAO))
+    url = _ler("OLLAMA_BASE_URL", _URL_OLLAMA_PADRAO)
+    modelo_ollama = _ler("OLLAMA_MODEL", _MODELO_OLLAMA_PADRAO)
+    modelo_openai = _ler("OPENAI_MODEL", _MODELO_OPENAI_PADRAO)
 
     if provedor == "ollama" and (not url or not modelo_ollama):
         raise ConfigError(
@@ -74,6 +74,25 @@ def get_settings() -> Settings:
         chave_openai=chave_openai,
         modelo_openai=modelo_openai,
     )
+
+
+def _ler(nome: str, padrao: str = "") -> str:
+    """Lê a variável e descarta um comentário no fim da linha.
+
+    O seletor de kernel do Cursor injeta o ``.env`` no processo e mantém o texto
+    depois do ``#``. Sem este corte, ``LLM_PROVIDER=ollama  # ollama | openai``
+    vira um provedor inválido.
+    """
+    return _sem_comentario(os.getenv(nome, padrao))
+
+
+def _sem_comentario(valor: str) -> str:
+    texto = valor.strip()
+    if len(texto) >= 2 and texto[0] == texto[-1] and texto[0] in {'"', "'"}:
+        return texto[1:-1].strip()
+    if " #" in texto:
+        return texto.split(" #", 1)[0].rstrip()
+    return texto
 
 
 def _inteiro(nome: str, valor: str) -> int:
